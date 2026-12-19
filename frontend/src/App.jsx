@@ -6,7 +6,9 @@ import MessageList from './components/MessageList/MessageList';
 import ChatInput from './components/ChatInput/ChatInput';
 import './App.css';
 
-const API_BASE_URL = 'http://localhost:3777/api';
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:3777/api'
+).replace(/\/$/, '');
 
 function App() {
   const [conversations, setConversations] = useState([]);

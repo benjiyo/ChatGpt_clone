@@ -5,8 +5,18 @@ import errorHandler from './middleware/errorHandler.js';
 
 const app = express();
 
-app.use(cors());
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(',').map(origin =>
+      origin.trim().replace(/\/$/, '')
+    )
+  : null;
+
+app.use(cors(allowedOrigins ? { origin: allowedOrigins } : undefined));
 app.use(express.json({ limit: '1mb' }));
+
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.use('/api/chat', chatRoutes);
 
