@@ -4,9 +4,8 @@ import AppError from '../utils/AppError.js';
 
 export const ALLOWED_MODES = new Set(['chat', 'deep_research', 'codex']);
 export const ALLOWED_MODELS = new Set([
-  'gemini-2.5-flash',
-  'gemini-2.5-pro',
-  'gemini-2.0-flash',
+  "gemini-3.8-flash",
+  "gemini-3.5-flash-lite",
 ]);
 
 const SYSTEM_PROMPTS = {
@@ -41,6 +40,7 @@ function getClient() {
   return new GoogleGenAI({ apiKey });
 }
 
+// 2. Update resolveModel fallback (around lines 49–57)
 export function resolveModel(requestedModel) {
   if (
     typeof requestedModel === 'string' &&
@@ -48,8 +48,9 @@ export function resolveModel(requestedModel) {
   ) {
     return requestedModel.trim();
   }
-  return process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  return process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 }
+
 
 export function resolveMode(requestedMode) {
   if (
@@ -285,6 +286,41 @@ export async function streamAnswer({
   } catch (err) {
     if (err instanceof AppError) throw err;
     console.error('AI provider error:', err);
+
+    const rawMsg = String(err?.message || '');
+    const status = err?.status || err?.statusCode;
+
+    if (
+      status === 400 &&
+      /api[_\s-]?key|invalid argument/i.test(rawMsg)
+    ) {
+      throw new AppError(
+        'Gemini API key is invalid. Check GEMINI_API_KEY in your environment variables.',
+        500,
+      );
+    }
+    if (status === 403 || /permission|forbidden|leaked|revoked/i.test(rawMsg)) {
+      throw new AppError(
+        'Gemini API key was rejected (forbidden or revoked). Generate a new GEMINI_API_KEY.',
+        500,
+      );
+    }
+   // 3. Update the 404 error message (around line 298)
+if (status === 404 || /model.*not found|not supported for generateContent/i.test(rawMsg)) {
+  throw new AppError(
+    `Gemini model "${resolvedModel}" is unavailable. Set GEMINI_MODEL=gemini-3.8-flash.`,
+    400,
+  );
+}
+
+    }
+    if (status === 429 || /quota|rate[_\s-]?limit|resource_exhausted/i.test(rawMsg)) {
+      throw new AppError(
+        'Gemini API quota or rate limit reached. Wait a moment or check your Google AI Studio quota.',
+        429,
+      );
+    }
+
     throw new AppError('Something went wrong try again later', 500);
   }
 }
@@ -298,21 +334,14 @@ export async function generateAnswer(history, question, options = {}) {
   });
 }
 
+// 4. Update generateChatTitle fallback (around line 326)
 export async function generateChatTitle(question) {
   const fallback = question.replace(/\s+/g, ' ').trim().slice(0, 52);
   try {
     const ai = getClient();
     const resp = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+      model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
       contents: `Summarize this user prompt into a concise 3 to 5 word chat title with no quotes or punctuation:\n\n${question.slice(0, 500)}`,
     });
-    const title = (resp.text || '')
-      .replace(/["'`*#]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 80);
-    return title || fallback || 'New chat';
-  } catch {
-    return fallback || 'New chat';
-  }
-}
+    // ... rest of function stays the same
+
