@@ -305,14 +305,11 @@ export async function streamAnswer({
         500,
       );
     }
-   // 3. Update the 404 error message (around line 298)
-if (status === 404 || /model.*not found|not supported for generateContent/i.test(rawMsg)) {
-  throw new AppError(
-    `Gemini model "${resolvedModel}" is unavailable. Set GEMINI_MODEL=gemini-3.8-flash.`,
-    400,
-  );
-}
-
+    if (status === 404 || /model.*not found|not supported for generateContent/i.test(rawMsg)) {
+      throw new AppError(
+        `Gemini model "${resolvedModel}" is unavailable. Set GEMINI_MODEL=gemini-3.8-flash.`,
+        400,
+      );
     }
     if (status === 429 || /quota|rate[_\s-]?limit|resource_exhausted/i.test(rawMsg)) {
       throw new AppError(
@@ -334,7 +331,6 @@ export async function generateAnswer(history, question, options = {}) {
   });
 }
 
-// 4. Update generateChatTitle fallback (around line 326)
 export async function generateChatTitle(question) {
   const fallback = question.replace(/\s+/g, ' ').trim().slice(0, 52);
   try {
@@ -343,5 +339,17 @@ export async function generateChatTitle(question) {
       model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
       contents: `Summarize this user prompt into a concise 3 to 5 word chat title with no quotes or punctuation:\n\n${question.slice(0, 500)}`,
     });
-    // ... rest of function stays the same
+
+    const title = (resp.text || '')
+      .replace(/["'`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 52);
+
+    return title || fallback;
+  } catch (err) {
+    console.warn('Chat title generation fallback:', err?.message || err);
+    return fallback;
+  }
+}
 
