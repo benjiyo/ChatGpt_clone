@@ -218,10 +218,8 @@ export async function streamChatMessage({
 
   onEvent?.({ type: 'init', chat, userConversation });
 
-  // Start smart title generation in parallel for new chats
-  const titlePromise = isNewChat
-    ? generateChatTitle(question)
-    : Promise.resolve(null);
+  // Derive a clean title locally without making an extra Gemini API call
+  const generatedTitle = isNewChat ? generateChatTitle(question) : null;
 
   const { answer, tokenCount, sources } = await streamAnswer({
     history,
@@ -240,7 +238,6 @@ export async function streamChatMessage({
   );
   const assistantConversation = await getMessageById(assistantInsert.insertId);
 
-  const generatedTitle = await titlePromise;
   if (generatedTitle && generatedTitle !== chat.title) {
     await pool.query(
       `UPDATE chats SET title = ?, mode = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
