@@ -21,6 +21,10 @@ services:
         value: "true"
       - key: FRONTEND_URL
         sync: false # Set to your Render frontend URL, e.g. https://chatgpt-clone-frontend.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false # Optional: Google OAuth Web Client ID for "Continue with Google"
+      - key: JWT_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
@@ -35,3 +39,5 @@ services:
     envVars:
       - key: VITE_API_URL
         sync: false # Set to your Render backend URL + /api, e.g. https://chatgpt-clone-backend.onrender.com/api
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false # Optional: mirrors GOOGLE_CLIENT_ID (also fetched from /api/auth/config)

@@ -1,12 +1,34 @@
 CREATE DATABASE IF NOT EXISTS chatgpt_clone;
 USE chatgpt_clone;
 
-CREATE TABLE IF NOT EXISTS conversations (
+CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  role ENUM('user', 'assistant') NOT NULL,
-  content TEXT NOT NULL,            -- TEXT holds up to 65535 bytes
-  token_count INT UNSIGNED NOT NULL DEFAULT 0,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+  google_sub VARCHAR(255) NOT NULL UNIQUE,
+  email VARCHAR(255) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  avatar_url TEXT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS chats (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  title VARCHAR(255) NOT NULL DEFAULT 'New chat',
+  mode ENUM('chat', 'deep_research', 'codex') NOT NULL DEFAULT 'chat',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_chats_user_updated (user_id, updated_at)
+);
 
+CREATE TABLE IF NOT EXISTS conversations (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  chat_id INT UNSIGNED NULL,
+  role ENUM('user', 'assistant') NOT NULL,
+  content MEDIUMTEXT NOT NULL,
+  mode ENUM('chat', 'deep_research', 'codex') NOT NULL DEFAULT 'chat',
+  sources_json MEDIUMTEXT NULL,
+  token_count INT UNSIGNED NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_conversations_chat_id (chat_id, id)
+);
